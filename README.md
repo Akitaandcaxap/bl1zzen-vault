@@ -11,5 +11,5 @@
 ---
 
 ### 🌐 Ссылка на страницу
-Перейти в хранилище: **[https://akitaandcaxap.github.io/bl1zzen-rom-vault/](https://akitaandcaxap.github.io/bl1zzen-rom-vault/)**
+Перейти в хранилище: **[https://akitaandcaxap.github.io/bl1zzen-rom-vault/](https://akitaandcaxap.github.io/bl1zzen-vault/)**
 
