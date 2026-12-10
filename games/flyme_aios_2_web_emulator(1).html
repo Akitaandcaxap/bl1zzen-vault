@@ -1,0 +1,2155 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Flyme AIOS 2 — Фотореалистичный веб-эмулятор</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --anim-scale: 1;
+      --spring-ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --spring-bounce: cubic-bezier(0.34, 1.36, 0.64, 1);
+      --icon-radius: 26%;
+      --glass-bg: rgba(255, 255, 255, 0.68);
+      --glass-border: rgba(255, 255, 255, 0.48);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --app-bg: #f8fafc;
+      --card-surface: rgba(255, 255, 255, 0.85);
+    }
+
+    .dark-theme {
+      --glass-bg: rgba(18, 24, 36, 0.74);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --app-bg: #090d16;
+      --card-surface: rgba(24, 32, 48, 0.85);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(ellipse at 30% 15%, #161e2e 0%, #070a10 60%, #030407 100%);
+      color: #f8fafc;
+      overflow-x: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Ambient studio desk glow */
+    .studio-glow {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(130px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.4;
+      transition: background 1.2s ease;
+    }
+
+    /* ========================================================================
+       PHOTOREALISTIC BEZEL-LESS CHASSIS (S21+ / Meizu 21 Pro Aesthetic)
+       ======================================================================== */
+    .phone-chassis {
+      position: relative;
+      width: 394px;
+      height: 848px;
+      max-width: 96vw;
+      max-height: 94vh;
+      border-radius: 54px;
+      padding: 4px;
+      /* Brushed Titanium Metallic Rim with specular highlights */
+      background: linear-gradient(
+        135deg,
+        #f1f5f9 0%,
+        #64748b 14%,
+        #cbd5e1 28%,
+        #334155 50%,
+        #94a3b8 72%,
+        #475569 88%,
+        #e2e8f0 100%
+      );
+      box-shadow:
+        0 40px 100px -15px rgba(0, 0, 0, 0.92),
+        0 0 0 1px rgba(255, 255, 255, 0.25) inset,
+        0 0 45px rgba(20, 184, 166, 0.14);
+      z-index: 10;
+      transition: transform 0.25s ease-out;
+    }
+
+    /* Antenna bands on titanium frame */
+    .antenna-band {
+      position: absolute;
+      width: 4px;
+      height: 10px;
+      background: rgba(15, 23, 42, 0.65);
+      z-index: 15;
+    }
+
+    /* Physical Hardware Buttons on Right Rim */
+    .hw-btn {
+      position: absolute;
+      right: -3.5px;
+      width: 3.5px;
+      border-radius: 0 3px 3px 0;
+      cursor: pointer;
+      transition: transform 0.08s ease, filter 0.15s;
+      z-index: 5;
+    }
+    .hw-btn:hover {
+      filter: brightness(1.2);
+    }
+    .hw-btn:active {
+      transform: translateX(-1.5px);
+    }
+    .hw-volume {
+      top: 158px;
+      height: 92px;
+      background: linear-gradient(to bottom, #e2e8f0, #64748b 45%, #94a3b8 55%, #475569);
+      box-shadow: 1px 0 2px rgba(0,0,0,0.6);
+    }
+    .hw-power {
+      top: 278px;
+      height: 52px;
+      /* Iconic Meizu / Flyme Red-Coral accent power key */
+      background: linear-gradient(to bottom, #fb7185, #e11d48 50%, #9f1239);
+      box-shadow: 1px 0 4px rgba(225, 29, 72, 0.45);
+    }
+
+    /* Ultra-thin symmetrical black OLED bezel */
+    .phone-bezel {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #020305;
+      border-radius: 50px;
+      padding: 5px;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+      overflow: hidden;
+    }
+
+    /* Micro Earpiece Speaker Grille at top bezel seam */
+    .earpiece-grille {
+      position: absolute;
+      top: 1.5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 56px;
+      height: 2.5px;
+      border-radius: 99px;
+      background: repeating-linear-gradient(
+        90deg,
+        #1e293b 0px,
+        #1e293b 1.5px,
+        #020305 1.5px,
+        #020305 3px
+      );
+      z-index: 960;
+      opacity: 0.85;
+    }
+
+    /* OLED Display Viewport */
+    .phone-screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 45px;
+      overflow: hidden;
+      background: #04070d;
+      color: var(--text-primary);
+    }
+
+    /* Subtle realistic curved glass edge reflection */
+    .oled-glass-sheen {
+      position: absolute;
+      inset: 0;
+      border-radius: 45px;
+      pointer-events: none;
+      z-index: 940;
+      box-shadow:
+        inset 0 1px 1.5px rgba(255, 255, 255, 0.24),
+        inset 0 -1px 2px rgba(255, 255, 255, 0.1),
+        inset 3px 0 8px rgba(255, 255, 255, 0.04),
+        inset -3px 0 8px rgba(255, 255, 255, 0.04);
+      background: linear-gradient(
+        115deg,
+        rgba(255, 255, 255, 0.05) 0%,
+        rgba(255, 255, 255, 0) 28%,
+        rgba(255, 255, 255, 0) 78%,
+        rgba(255, 255, 255, 0.03) 100%
+      );
+    }
+
+    /* Photorealistic Centered Punch-Hole Front Camera with Lens Glint */
+    .punch-hole-camera {
+      position: absolute;
+      top: 13px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 50%, #090d16 0%, #000000 72%);
+      box-shadow:
+        0 0 0 1.2px #111827,
+        0 0 0 2px rgba(255, 255, 255, 0.07);
+      z-index: 955;
+      pointer-events: none;
+    }
+    .punch-hole-camera::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3.5px;
+      width: 3.5px;
+      height: 3.5px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.85) 0%, rgba(99, 102, 241, 0.2) 70%, transparent 100%);
+    }
+
+    /* ========================================================================
+       AUTHENTIC FLYME LIVE WALLPAPERS (Matching Reference Photo & Alive Themes)
+       ======================================================================== */
+    .wallpaper-layer {
+      position: absolute;
+      inset: -24px;
+      z-index: 1;
+      transition: transform calc(0.6s * var(--anim-scale)) var(--spring-ease),
+                  filter calc(0.5s * var(--anim-scale)) ease;
+      will-change: transform, filter;
+    }
+
+    /* Signature FlymeOS Teal-Blue Curved Wave (Exactly like the S21+ photo) */
+    .wp-flyme-wave {
+      background-color: #0b1d42;
+      background-image:
+        radial-gradient(ellipse 95% 68% at 22% 18%, #2dd4bf 0%, #0d9488 42%, rgba(13, 148, 136, 0) 72%),
+        radial-gradient(ellipse 110% 80% at 80% 62%, #1d4ed8 0%, #1e3a8a 48%, #09132c 90%),
+        linear-gradient(165deg, #14b8a6 0%, #0f4c81 48%, #091534 100%);
+    }
+    .wp-flyme-wave::before {
+      content: '';
+      position: absolute;
+      width: 145%;
+      height: 62%;
+      top: -8%;
+      left: -22%;
+      border-radius: 48% 52% 65% 35% / 40% 45% 55% 60%;
+      background: linear-gradient(145deg, #5eead4 0%, #14b8a6 45%, #0284c7 100%);
+      opacity: 0.82;
+      filter: blur(10px);
+      animation: flymeWaveDrift 14s ease-in-out infinite alternate;
+    }
+
+    /* Alive Gold-Emerald Silk */
+    .wp-flyme-emerald {
+      background:
+        radial-gradient(circle at 20% 22%, #34d399 0%, transparent 52%),
+        radial-gradient(circle at 82% 28%, #fbbf24 0%, transparent 48%),
+        radial-gradient(circle at 50% 82%, #0284c7 0%, transparent 60%),
+        linear-gradient(155deg, #042f2e 0%, #091224 100%);
+      background-size: 160% 160%;
+      animation: aliveGradientFlow 15s ease-in-out infinite alternate;
+    }
+
+    /* Alive Titanium Aurora */
+    .wp-flyme-aurora {
+      background:
+        radial-gradient(circle at 18% 18%, #38bdf8 0%, transparent 52%),
+        radial-gradient(circle at 85% 24%, #818cf8 0%, transparent 50%),
+        radial-gradient(circle at 70% 85%, #2dd4bf 0%, transparent 55%),
+        linear-gradient(145deg, #0f172a 0%, #1e1b4b 100%);
+      background-size: 160% 160%;
+      animation: aliveGradientFlow 13s ease-in-out infinite alternate;
+    }
+
+    /* Alive Crimson Sunset */
+    .wp-flyme-sunset {
+      background:
+        radial-gradient(circle at 25% 20%, #fb7185 0%, transparent 52%),
+        radial-gradient(circle at 80% 35%, #f59e0b 0%, transparent 50%),
+        radial-gradient(circle at 45% 85%, #4f46e5 0%, transparent 58%),
+        linear-gradient(160deg, #1e1b4b 0%, #3b0764 100%);
+      background-size: 160% 160%;
+      animation: aliveGradientFlow 14s ease-in-out infinite alternate;
+    }
+
+    @keyframes flymeWaveDrift {
+      0% { transform: translate(0, 0) rotate(-4deg) scale(1); }
+      100% { transform: translate(18px, 14px) rotate(3deg) scale(1.05); }
+    }
+
+    @keyframes aliveGradientFlow {
+      0% { background-position: 0% 25%; }
+      50% { background-position: 100% 65%; }
+      100% { background-position: 25% 100%; }
+    }
+
+    /* Frosted Glass Surface */
+    .alive-glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid var(--glass-border);
+    }
+
+    /* ========================================================================
+       FLYME LIVE CAPSULE (Dynamic Camera Cutout Island)
+       ======================================================================== */
+    .flyme-capsule {
+      position: absolute;
+      top: 9px;
+      left: 50%;
+      transform: translateX(-50%);
+      height: 22px;
+      min-width: 24px;
+      padding: 0 9px;
+      border-radius: 999px;
+      background: rgba(5, 8, 15, 0.94);
+      border: 1px solid rgba(45, 212, 191, 0.28);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 26px;
+      font-size: 10.5px;
+      font-weight: 600;
+      z-index: 900;
+      cursor: pointer;
+      transition: all calc(0.42s * var(--anim-scale)) var(--spring-bounce);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+
+    .flyme-capsule.expanded {
+      width: 326px;
+      height: 82px;
+      border-radius: 28px;
+      padding: 12px 16px;
+      align-items: flex-end;
+      background: rgba(8, 12, 22, 0.97);
+      border-color: rgba(45, 212, 191, 0.5);
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Equalizer bars inside capsule */
+    .eq-bar {
+      width: 2px;
+      background: #2dd4bf;
+      border-radius: 2px;
+      animation: eqBounce 0.8s ease-in-out infinite alternate;
+    }
+    .eq-bar:nth-child(2) { animation-delay: 0.2s; }
+    .eq-bar:nth-child(3) { animation-delay: 0.4s; }
+    .paused .eq-bar { animation-play-state: paused; height: 3px !important; }
+
+    @keyframes eqBounce {
+      0% { height: 3px; }
+      100% { height: 11px; }
+    }
+
+    /* ========================================================================
+       APP ICONS & PARALLEL SPRING WINDOWS
+       ======================================================================== */
+    .app-icon-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: transform calc(0.22s * var(--anim-scale)) var(--spring-ease);
+    }
+    .app-icon-tile:active .icon-squircle {
+      transform: scale(0.87);
+    }
+
+    .icon-squircle {
+      width: 58px;
+      height: 58px;
+      border-radius: var(--icon-radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow:
+        0 8px 18px -4px rgba(0, 0, 0, 0.34),
+        0 1px 1px rgba(255, 255, 255, 0.4) inset;
+      transition: transform calc(0.28s * var(--anim-scale)) var(--spring-bounce),
+                  border-radius 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .parallel-app-window {
+      position: absolute;
+      inset: 0;
+      z-index: 200;
+      background: var(--app-bg);
+      color: var(--text-primary);
+      overflow: hidden;
+      will-change: transform, width, height, top, left, border-radius, opacity;
+      box-shadow: 0 28px 65px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ========================================================================
+       LOCK SCREEN & ULTRASONIC FINGERPRINT AOD
+       ======================================================================== */
+    .lockscreen-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 500;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 54px 22px 32px;
+      color: #fff;
+      transition: transform calc(0.55s * var(--anim-scale)) var(--spring-ease),
+                  opacity calc(0.4s * var(--anim-scale)) ease;
+      will-change: transform, opacity;
+    }
+
+    .aod-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 600;
+      background: #000000;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 96px 24px 48px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity calc(0.45s * var(--anim-scale)) ease;
+    }
+    .aod-layer.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Ultrasonic Fingerprint Sensor Ring */
+    .fp-sensor {
+      position: relative;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(45, 212, 191, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(45, 212, 191, 0.22);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .fp-sensor:active {
+      transform: scale(0.92);
+      box-shadow: 0 0 32px rgba(45, 212, 191, 0.75);
+    }
+    .fp-wave {
+      position: absolute;
+      inset: -8px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(45, 212, 191, 0.6);
+      animation: fpPulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      pointer-events: none;
+    }
+    @keyframes fpPulse {
+      0% { transform: scale(0.85); opacity: 0.85; }
+      100% { transform: scale(1.45); opacity: 0; }
+    }
+
+    /* ========================================================================
+       CONTROL CENTER & NOTIFICATION SHADE (Split Top Swipe)
+       ======================================================================== */
+    .shade-panel {
+      position: absolute;
+      inset: 0;
+      z-index: 700;
+      padding: 48px 18px 28px;
+      background: rgba(11, 17, 30, 0.66);
+      backdrop-filter: blur(34px) saturate(190%);
+      -webkit-backdrop-filter: blur(34px) saturate(190%);
+      color: #fff;
+      transform: translateY(-102%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform calc(0.48s * var(--anim-scale)) var(--spring-ease),
+                  opacity calc(0.32s * var(--anim-scale)) ease;
+    }
+    .shade-panel.open {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Aicy AI Assistant Overlay */
+    .aicy-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 650;
+      background: linear-gradient(to top, rgba(6, 10, 20, 0.96) 0%, rgba(6, 10, 20, 0.6) 65%, rgba(20, 184, 166, 0.16) 100%);
+      backdrop-filter: blur(20px);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 20px;
+      transform: translateY(100%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform calc(0.45s * var(--anim-scale)) var(--spring-ease),
+                  opacity calc(0.3s * var(--anim-scale)) ease;
+    }
+    .aicy-overlay.open {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .ai-edge-glow {
+      position: absolute;
+      inset: 0;
+      border-radius: 45px;
+      pointer-events: none;
+      box-shadow: inset 0 0 28px rgba(45, 212, 191, 0.65), inset 0 0 60px rgba(59, 130, 246, 0.45);
+      opacity: 0;
+      z-index: 890;
+      transition: opacity 0.35s ease;
+    }
+    .ai-edge-glow.active {
+      opacity: 1;
+    }
+
+    /* Recents Multitasking Layer */
+    .recents-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 450;
+      background: rgba(8, 12, 24, 0.55);
+      backdrop-filter: blur(24px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 56px 0 40px;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(1.06);
+      transition: opacity calc(0.35s * var(--anim-scale)) ease,
+                  transform calc(0.4s * var(--anim-scale)) var(--spring-ease);
+    }
+    .recents-layer.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+
+    /* Custom Sliders */
+    input[type="range"].flyme-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 36px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    input[type="range"].flyme-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 0;
+      height: 0;
+      box-shadow: -300px 0 0 300px rgba(255, 255, 255, 0.92);
+    }
+
+    /* Home Navigation Gesture Pill */
+    .gesture-pill-zone {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 28px;
+      z-index: 925;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      touch-action: none;
+    }
+    .gesture-pill {
+      width: 134px;
+      height: 4.5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.88);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+      transition: transform 0.2s ease, width 0.2s ease;
+    }
+    .gesture-pill-zone:active .gesture-pill {
+      width: 150px;
+      transform: scaleY(1.25);
+    }
+
+    /* Edge Back Gesture Zones */
+    .edge-back-left, .edge-back-right {
+      position: absolute;
+      top: 90px;
+      bottom: 60px;
+      width: 18px;
+      z-index: 915;
+      touch-action: none;
+    }
+    .edge-back-left { left: 0; }
+    .edge-back-right { right: 0; }
+
+    .back-bubble {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%) scale(0);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      pointer-events: none;
+      z-index: 930;
+      transition: transform 0.15s ease;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .clock-editorial { font-family: 'Playfair Display', serif; }
+    .clock-tech { font-family: 'Space Grotesk', sans-serif; }
+    .clock-modern { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="p-3 sm:p-5">
+
+  <!-- Ambient Desk Lighting -->
+  <div id="studioGlow1" class="studio-glow w-[440px] h-[440px] bg-teal-500 -top-24 -left-24"></div>
+  <div id="studioGlow2" class="studio-glow w-[440px] h-[440px] bg-blue-700 bottom-0 right-0"></div>
+
+  <div class="relative z-10 flex flex-col lg:flex-row items-center justify-center gap-6 lg:gap-12 w-full max-w-6xl">
+
+    <!-- ================= CENTER PHOTOREALISTIC SMARTPHONE ================= -->
+    <div class="phone-chassis order-1 lg:order-2" id="phoneChassis">
+      <!-- Titanium Antenna Bands -->
+      <div class="antenna-band" style="left: -4px; top: 96px;"></div>
+      <div class="antenna-band" style="right: -4px; top: 96px;"></div>
+      <div class="antenna-band" style="left: -4px; bottom: 96px;"></div>
+      <div class="antenna-band" style="right: -4px; bottom: 96px;"></div>
+
+      <!-- Physical Side Buttons -->
+      <div class="hw-btn hw-volume" title="Качелька громкости (нажмите для изменения громкости)" onclick="stepVolumeHardware()"></div>
+      <div class="hw-btn hw-power" title="Кнопка питания (Блокировка / AOD / Пробуждение)" onclick="togglePowerLock()"></div>
+
+      <div class="phone-bezel">
+        <!-- Micro Earpiece Speaker Grille -->
+        <div class="earpiece-grille"></div>
+
+        <div class="phone-screen" id="phoneScreen">
+          <!-- OLED Glass Sheen & Edge Highlight -->
+          <div class="oled-glass-sheen"></div>
+
+          <!-- Dynamic Alive Wallpaper -->
+          <div id="wallpaperLayer" class="wallpaper-layer wp-flyme-wave"></div>
+
+          <!-- AI Edge Aura -->
+          <div id="aiEdgeGlow" class="ai-edge-glow"></div>
+
+          <!-- Realistic Centered Punch-Hole Front Camera -->
+          <div class="punch-hole-camera"></div>
+
+          <!-- Flyme Live Capsule (Interactive Cutout Island) -->
+          <div id="flymeCapsule" class="flyme-capsule" onclick="toggleCapsuleExpand(event)">
+            <div class="flex items-center gap-1.5">
+              <div id="capsuleEq" class="flex items-end gap-[2px] h-3">
+                <span class="eq-bar"></span>
+                <span class="eq-bar"></span>
+                <span class="eq-bar"></span>
+              </div>
+              <span id="capsuleLeftText" class="truncate max-w-[74px] text-[10px]">Flyme AI</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <span id="capsuleRightText" class="text-teal-300 text-[10px]">120Hz</span>
+            </div>
+
+            <!-- Expanded Capsule Audio Player -->
+            <div id="capsuleExpandedBody" class="hidden w-full flex items-center justify-between gap-3 pt-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-400 to-blue-600 flex items-center justify-center shadow-lg shrink-0">
+                  <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-white truncate" id="capsuleTrackTitle">Flyme Alive Breeze</div>
+                  <div class="text-[10px] text-teal-300 truncate">Web Audio Synth • Spatial</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="nextTrack(event)" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xs">⏭</button>
+                <button onclick="toggleMusicAudio(event)" id="capsulePlayBtn" class="w-8 h-8 rounded-full bg-teal-400 text-slate-950 flex items-center justify-center text-xs font-bold shadow">▶</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top Status Bar (Left = Notifications, Right = Control Center) -->
+          <div id="statusBar" class="absolute top-0 left-0 right-0 h-11 px-5 flex items-center justify-between text-[11px] font-semibold text-white z-40">
+            <!-- Left Status & Notification Trigger -->
+            <div class="flex items-center gap-1.5 cursor-pointer py-2 pr-4" onclick="toggleNotificationsShade()" title="Нажмите или смахните слева для уведомлений">
+              <span id="statusTime">16:08</span>
+              <span class="w-1.5 h-1.5 rounded-full bg-teal-400"></span>
+            </div>
+
+            <!-- Right Status & Control Center Trigger -->
+            <div class="flex items-center gap-1.5 cursor-pointer py-2 pl-4" onclick="toggleControlCenter()" title="Нажмите или смахните справа для Центра управления">
+              <span class="text-[9.5px] font-bold tracking-tight opacity-90">5G</span>
+              <svg class="w-3.5 h-3.5 opacity-95" fill="currentColor" viewBox="0 0 24 24"><path d="M12 18c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm-4.9-2.3l1.4 1.4C9.4 16.4 10.6 16 12 16s2.6.4 3.5 1.1l1.4-1.4C15.6 14.6 13.9 14 12 14s-3.6.6-4.9 1.7zm-2.8-2.8l1.4 1.4C7.3 13 9.5 12 12 12s4.7 1 6.3 2.3l1.4-1.4C17.7 11.1 15 10 12 10s-5.7 1.1-7.7 2.9z"/></svg>
+              <div class="flex items-center gap-0.5">
+                <div class="w-[21px] h-[10.5px] rounded-[3.5px] border border-white/85 p-[1.2px] flex items-center">
+                  <div class="h-full w-[88%] bg-emerald-400 rounded-[1.5px]"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Volume HUD Toast (Appears when clicking hardware volume button) -->
+          <div id="volumeHud" class="absolute left-3.5 top-36 z-[895] w-11 py-3 px-2 rounded-2xl bg-slate-900/85 backdrop-blur-xl border border-white/15 flex flex-col items-center gap-2 opacity-0 pointer-events-none transition-opacity duration-200">
+            <span class="text-xs">🔊</span>
+            <div class="w-1.5 h-24 rounded-full bg-white/20 overflow-hidden flex flex-col justify-end">
+              <div id="volumeHudBar" class="w-full bg-teal-400 rounded-full transition-all duration-150" style="height: 75%;"></div>
+            </div>
+            <span id="volumeHudText" class="text-[9px] font-bold text-white">75</span>
+          </div>
+
+          <!-- ================= HOME SCREEN DESKTOP ================= -->
+          <div id="homeScreen" class="relative z-10 w-full h-full pt-14 pb-9 px-5 flex flex-col justify-between transition-transform duration-500">
+            <!-- Top Clean Flyme Widgets (Weather + Quick Aicy Pill) -->
+            <div class="space-y-3 mt-1">
+              <div class="grid grid-cols-2 gap-3">
+                <!-- Weather Alive Card -->
+                <div onclick="openApp('weather')" class="alive-glass rounded-[26px] p-3.5 cursor-pointer active:scale-95 transition shadow-lg text-white">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-semibold opacity-85">Марсель</span>
+                    <svg class="w-5 h-5 text-amber-300" fill="currentColor" viewBox="0 0 24 24"><path d="M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.41 1.41 1.79-1.8-1.41-1.41-1.79 1.8z"/></svg>
+                  </div>
+                  <div class="text-[28px] font-extrabold tracking-tight leading-tight mt-0.5">+17°</div>
+                  <div class="text-[10px] opacity-80">Ясно • AQI 16 Отлично</div>
+                </div>
+
+                <!-- Aicy AI Assistant Card -->
+                <div onclick="toggleAicyOverlay()" class="rounded-[26px] p-3.5 cursor-pointer active:scale-95 transition shadow-lg bg-gradient-to-br from-teal-500/80 via-cyan-600/80 to-blue-700/85 text-white border border-white/25 backdrop-blur-xl flex flex-col justify-between">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold tracking-wide">Aicy AI</span>
+                    <span class="w-2 h-2 rounded-full bg-teal-200 animate-ping"></span>
+                  </div>
+                  <div class="text-[11.5px] font-semibold leading-snug">Управление темой и экраном</div>
+                  <div class="text-[10px] text-teal-100 opacity-90">Нажмите для диалога →</div>
+                </div>
+              </div>
+
+              <!-- Main Authentic FlymeOS App Grid (4 columns) -->
+              <div id="homeAppGrid" class="grid grid-cols-4 gap-y-4 gap-x-2 pt-3">
+                <!-- Rendered via JS with authentic FlymeOS SVGs -->
+              </div>
+            </div>
+
+            <!-- Page Indicator & Bottom Dock (Like reference photo) -->
+            <div class="space-y-3">
+              <div class="flex justify-center items-center gap-1.5">
+                <span class="w-3.5 h-1.5 rounded-full bg-white shadow"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-white/40"></span>
+              </div>
+
+              <!-- Translucent Dock -->
+              <div id="homeDock" class="alive-glass rounded-[30px] p-2.5 grid grid-cols-4 gap-2 shadow-2xl">
+                <!-- Rendered via JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- ================= PARALLEL APP WINDOWS LAYER ================= -->
+          <div id="appWindowsHost" class="absolute inset-0 z-200 pointer-events-none"></div>
+
+          <!-- ================= RECENTS / MULTITASKING CAROUSEL ================= -->
+          <div id="recentsLayer" class="recents-layer">
+            <div class="px-6 mb-3 flex items-center justify-between text-white">
+              <div>
+                <h3 class="text-base font-bold">Недавние задачи</h3>
+                <p class="text-[11px] text-slate-300">Смахните карточку вверх для выгрузки</p>
+              </div>
+              <button onclick="closeRecents()" class="text-xs px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 font-medium">Готово</button>
+            </div>
+            <div id="recentsContainer" class="flex gap-4 overflow-x-auto px-8 py-4 no-scrollbar snap-x snap-mandatory items-center min-h-[450px]">
+              <!-- Populated dynamically -->
+            </div>
+            <div class="flex justify-center mt-3">
+              <button onclick="closeAllApps()" class="w-12 h-12 rounded-full bg-white/15 hover:bg-rose-500/85 border border-white/20 text-white flex items-center justify-center shadow-lg transition active:scale-90" title="Закрыть все">
+                ✕
+              </button>
+            </div>
+          </div>
+
+          <!-- ================= NOTIFICATION SHADE (LEFT SWIPE) ================= -->
+          <div id="notificationsShade" class="shade-panel flex flex-col justify-between">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <div class="text-xl font-bold">Уведомления</div>
+                  <div class="text-xs text-teal-300" id="notifDateLabel">Четверг, 10 декабря</div>
+                </div>
+                <button onclick="toggleNotificationsShade()" class="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center text-sm">✕</button>
+              </div>
+
+              <div class="rounded-3xl bg-white/12 border border-white/15 p-3.5 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-teal-300">✨ Aicy Intelligence</span>
+                  <span class="text-[10px] text-white/60">Только что</span>
+                </div>
+                <p class="text-xs text-white/90 leading-relaxed">
+                  Параллельный графический движок Flyme AIOS 2 работает на частоте 120 Гц. Вы можете прерывать любые анимации жестами.
+                </p>
+              </div>
+
+              <div class="rounded-3xl bg-white/12 border border-white/15 p-3.5 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold">🎨 Темы FlymeOS</span>
+                  <span class="text-[10px] text-white/60">5 мин назад</span>
+                </div>
+                <p class="text-xs text-white/85">
+                  Применены живые обои «Бирюзовая волна» с адаптивным размытием фона.
+                </p>
+              </div>
+            </div>
+
+            <div class="text-center text-[11px] text-white/60 pb-2">Смахните вверх, чтобы закрыть</div>
+          </div>
+
+          <!-- ================= CONTROL CENTER (RIGHT SWIPE) ================= -->
+          <div id="controlCenter" class="shade-panel flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-5">
+                <div>
+                  <div class="text-lg font-bold">Центр управления</div>
+                  <div class="text-xs text-teal-300">Flyme AIOS 2 • Alive Glass</div>
+                </div>
+                <button onclick="toggleControlCenter()" class="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center text-sm">✕</button>
+              </div>
+
+              <!-- Connectivity + Audio Player -->
+              <div class="grid grid-cols-2 gap-3 mb-3">
+                <div class="rounded-3xl bg-white/10 border border-white/15 p-3 grid grid-cols-2 gap-2">
+                  <button onclick="toggleQuickTile(this)" data-active="true" class="h-12 rounded-2xl bg-teal-400 text-slate-950 font-bold flex flex-col items-center justify-center text-[10px] transition">
+                    <span>📶</span><span>Wi-Fi</span>
+                  </button>
+                  <button onclick="toggleQuickTile(this)" data-active="true" class="h-12 rounded-2xl bg-blue-500 text-white font-bold flex flex-col items-center justify-center text-[10px] transition">
+                    <span>ᛒ</span><span>BT</span>
+                  </button>
+                  <button onclick="toggleQuickTile(this)" data-active="true" class="h-12 rounded-2xl bg-emerald-400 text-slate-950 font-bold flex flex-col items-center justify-center text-[10px] transition">
+                    <span>📡</span><span>5G</span>
+                  </button>
+                  <button onclick="toggleQuickTile(this)" data-active="false" class="h-12 rounded-2xl bg-white/10 text-white font-bold flex flex-col items-center justify-center text-[10px] transition">
+                    <span>✈️</span><span>Полёт</span>
+                  </button>
+                </div>
+
+                <div class="rounded-3xl bg-gradient-to-br from-teal-500/35 to-blue-600/35 border border-white/15 p-3.5 flex flex-col justify-between">
+                  <div class="flex items-center justify-between">
+                    <span class="text-lg">🎵</span>
+                    <span class="text-[9.5px] px-2 py-0.5 rounded-full bg-white/15">Flyme Audio</span>
+                  </div>
+                  <div>
+                    <div class="text-xs font-bold truncate" id="ccTrackName">Flyme Alive Breeze</div>
+                    <div class="text-[10px] text-slate-300 truncate">Web Audio Synth</div>
+                  </div>
+                  <div class="flex items-center justify-between pt-1">
+                    <button onclick="nextTrack(event)" class="text-xs px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25">⏭</button>
+                    <button onclick="toggleMusicAudio(event)" id="ccPlayBtn" class="text-xs px-3 py-1 rounded-lg bg-white text-slate-900 font-bold">Играть</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Brightness & Volume Sliders -->
+              <div class="grid grid-cols-2 gap-3 mb-4">
+                <div class="rounded-2xl bg-white/10 p-3">
+                  <div class="flex justify-between text-[11px] mb-1.5"><span>☀️ Яркость</span><span id="brightVal">95%</span></div>
+                  <input type="range" min="30" max="100" value="95" class="flyme-slider" oninput="updateBrightness(this.value)">
+                </div>
+                <div class="rounded-2xl bg-white/10 p-3">
+                  <div class="flex justify-between text-[11px] mb-1.5"><span>🔊 Звук</span><span id="volVal">75%</span></div>
+                  <input type="range" min="0" max="100" value="75" class="flyme-slider" oninput="setVolumeLevel(this.value)">
+                </div>
+              </div>
+
+              <!-- Extra Toggles -->
+              <div class="grid grid-cols-3 gap-2.5">
+                <button onclick="toggleTheme()" class="p-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/10 flex flex-col items-center gap-1 text-[11px] font-semibold transition">
+                  <span class="text-lg">🌗</span>
+                  <span>Тёмная тема</span>
+                </button>
+                <button onclick="toggleFlashlight(this)" class="p-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/10 flex flex-col items-center gap-1 text-[11px] font-semibold transition">
+                  <span class="text-lg">🔦</span>
+                  <span>Фонарик</span>
+                </button>
+                <button onclick="toggleControlCenter(); openApp('customize')" class="p-3 rounded-2xl bg-teal-400/25 hover:bg-teal-400/35 border border-teal-300/30 flex flex-col items-center gap-1 text-[11px] font-semibold text-teal-200 transition">
+                  <span class="text-lg">🎨</span>
+                  <span>Темы</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="text-center text-[11px] text-white/60 pb-2">Смахните вверх или нажмите ✕</div>
+          </div>
+
+          <!-- ================= AICY AI ASSISTANT OVERLAY ================= -->
+          <div id="aicyOverlay" class="aicy-overlay">
+            <div class="rounded-3xl bg-slate-900/92 border border-teal-400/35 p-4 shadow-2xl space-y-3 mb-4">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-teal-400 to-blue-500 flex items-center justify-center text-sm shadow-lg shadow-teal-500/40">✨</div>
+                  <div>
+                    <div class="text-xs font-bold text-white">Aicy AI • Flyme Intelligence</div>
+                    <div class="text-[10px] text-teal-300">Голосовой и контекстный ассистент</div>
+                  </div>
+                </div>
+                <button onclick="toggleAicyOverlay()" class="w-7 h-7 rounded-full bg-white/10 text-xs flex items-center justify-center text-white">✕</button>
+              </div>
+
+              <div id="aicyChatLog" class="max-h-40 overflow-y-auto space-y-2 text-xs no-scrollbar pr-1">
+                <div class="p-2.5 rounded-2xl bg-white/10 text-slate-100">
+                  Привет! Я Aicy. Скажите или нажмите команду: могу сменить живые обои, включить тёмную тему, запустить музыку или открыть камеру.
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5">
+                <button onclick="runAicyCommand('Смени живые обои')" class="px-2.5 py-1.5 rounded-full bg-teal-500/20 hover:bg-teal-500/30 border border-teal-400/30 text-[11px] text-teal-200 transition">🎨 Смени обои</button>
+                <button onclick="runAicyCommand('Переключи тему')" class="px-2.5 py-1.5 rounded-full bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/30 text-[11px] text-blue-200 transition">🌗 Тёмная тема</button>
+                <button onclick="runAicyCommand('Включи музыку')" class="px-2.5 py-1.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-[11px] text-emerald-200 transition">🎵 Музыка</button>
+              </div>
+
+              <form onsubmit="handleAicySubmit(event)" class="flex gap-2">
+                <input id="aicyInput" type="text" placeholder="Напишите команду Aicy..." class="flex-1 bg-white/10 border border-white/15 rounded-2xl px-3.5 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-teal-400" />
+                <button type="submit" class="px-3.5 py-2 rounded-2xl bg-gradient-to-r from-teal-400 to-blue-500 text-slate-950 font-bold text-xs">↑</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- ================= LOCK SCREEN ================= -->
+          <div id="lockScreen" class="lockscreen-layer">
+            <div class="text-center mt-3 transition-all duration-300">
+              <div class="text-xs font-semibold uppercase tracking-widest text-white/85 mb-1" id="lockDate">Четверг, 10 декабря</div>
+              <div id="lockClockText" class="text-[78px] leading-none font-extrabold tracking-tight drop-shadow-2xl clock-modern">16:08</div>
+              <div class="mt-3.5 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/25 backdrop-blur-xl border border-white/20 text-[11px]">
+                <span class="text-teal-300">✨</span>
+                <span>Aicy: +17° в Марселе • Готов к работе</span>
+              </div>
+            </div>
+
+            <!-- Lockscreen Notification Card -->
+            <div class="my-auto space-y-2.5">
+              <div onclick="unlockScreen(); openApp('customize')" class="rounded-3xl bg-white/15 backdrop-blur-xl border border-white/25 p-3.5 flex items-center gap-3 shadow-xl cursor-pointer active:scale-95 transition">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-teal-400 to-blue-600 flex items-center justify-center text-base shadow">🎨</div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex justify-between items-center">
+                    <span class="text-xs font-bold">Flyme AIOS 2</span>
+                    <span class="text-[10px] text-white/75">Сейчас</span>
+                  </div>
+                  <p class="text-[11px] text-white/90 truncate">Коснитесь сканера отпечатков или смахните вверх</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bottom Lock Controls + Ultrasonic Fingerprint Sensor -->
+            <div class="flex items-center justify-between px-3 pb-2">
+              <button onclick="toggleFlashlight(this)" class="w-11 h-11 rounded-full bg-black/35 backdrop-blur-xl border border-white/20 flex items-center justify-center text-base active:scale-90 transition">🔦</button>
+
+              <!-- Ultrasonic Fingerprint Scanner -->
+              <div class="flex flex-col items-center gap-1.5">
+                <div onclick="triggerFingerprintUnlock()" class="fp-sensor" title="Ультразвуковой сканер отпечатков пальцев">
+                  <div class="fp-wave"></div>
+                  <svg class="w-7 h-7 text-teal-300" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/>
+                  </svg>
+                </div>
+                <span class="text-[10px] font-medium text-white/80">Отпечаток или свайп</span>
+              </div>
+
+              <button onclick="unlockScreen(); setTimeout(() => openApp('camera'), 100)" class="w-11 h-11 rounded-full bg-black/35 backdrop-blur-xl border border-white/20 flex items-center justify-center text-base active:scale-90 transition">📷</button>
+            </div>
+          </div>
+
+          <!-- ================= ALWAYS-ON DISPLAY (AOD) ================= -->
+          <div id="aodLayer" class="aod-layer">
+            <div class="text-center cursor-pointer" onclick="wakeFromAOD()">
+              <div id="aodClock" class="text-[68px] leading-none font-extralight tracking-wider text-teal-200/95">16:08</div>
+              <div class="text-xs text-slate-400 mt-3 tracking-wide">Чт, 10 дек • ⛅ +17°</div>
+            </div>
+
+            <!-- Minimalist Flyme Alive Horizon Line -->
+            <div class="w-40 h-16 flex items-center justify-center cursor-pointer" onclick="wakeFromAOD()">
+              <div class="w-32 h-[2px] rounded-full bg-gradient-to-r from-transparent via-teal-400 to-transparent shadow-[0_0_18px_#2dd4bf]"></div>
+            </div>
+
+            <!-- Direct Ultrasonic Unlock from AOD -->
+            <div class="flex flex-col items-center gap-2.5">
+              <div onclick="triggerFingerprintUnlock()" class="fp-sensor" title="Разблокировать по отпечатку с выключенного экрана">
+                <div class="fp-wave"></div>
+                <svg class="w-7 h-7 text-teal-300" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/>
+                </svg>
+              </div>
+              <span class="text-[10.5px] text-slate-500">Коснитесь сканера для мгновенного входа</span>
+            </div>
+          </div>
+
+          <!-- Brightness Overlay -->
+          <div id="brightnessOverlay" class="absolute inset-0 bg-black pointer-events-none z-[885] opacity-0 transition-opacity duration-200"></div>
+
+          <!-- Side Edge Back Gesture Triggers -->
+          <div class="edge-back-left" id="edgeBackLeft"></div>
+          <div class="edge-back-right" id="edgeBackRight"></div>
+          <div class="back-bubble" id="backBubble">‹</div>
+
+          <!-- Universal Bottom Gesture Pill (Swipe Up Home / Hold Recents / Long Press Aicy) -->
+          <div id="gestureZone" class="gesture-pill-zone">
+            <div class="gesture-pill"></div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= COMPACT EXTERNAL TELEMETRY & HARDWARE HELPER ================= -->
+    <div class="w-full lg:w-72 flex flex-col gap-3.5 order-2 lg:order-3">
+      <div class="rounded-3xl bg-slate-900/70 border border-white/10 backdrop-blur-xl p-4 shadow-2xl space-y-3.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="text-sm font-bold text-white">Flyme AIOS 2</h1>
+            <p class="text-[11px] text-teal-400">Реалистичная веб-эмуляция</p>
+          </div>
+          <span class="px-2 py-0.5 rounded-full bg-teal-500/15 border border-teal-400/30 text-[10px] font-bold text-teal-300">120 Гц</span>
+        </div>
+
+        <p class="text-[11.5px] text-slate-300 leading-relaxed">
+          Кликайте по физическим кнопкам на правой грани корпуса (красная кнопка питания переводит в AOD), свайпайте с краёв экрана «Назад» и прерывайте анимации открытия окон!
+        </p>
+
+        <!-- Speed Multiplier for inspecting Parallel Animations -->
+        <div class="pt-2 border-t border-white/10">
+          <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1.5">
+            <span>Скорость физического движка</span>
+            <span id="speedBadge" class="text-teal-300 font-bold">1.0x</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1 bg-black/40 p-1 rounded-xl">
+            <button onclick="setAnimSpeed(1, this)" class="speed-btn py-1 rounded-lg text-[11px] font-bold bg-teal-400 text-slate-950 transition">1.0x</button>
+            <button onclick="setAnimSpeed(2.2, this)" class="speed-btn py-1 rounded-lg text-[11px] font-semibold text-slate-300 hover:text-white transition">0.45x</button>
+            <button onclick="setAnimSpeed(3.8, this)" class="speed-btn py-1 rounded-lg text-[11px] font-semibold text-slate-300 hover:text-white transition">0.25x</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="togglePowerLock()" class="py-2 px-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-[11px] font-semibold text-white border border-white/10 transition">
+            ⏻ Питание / AOD
+          </button>
+          <button onclick="openRecents()" class="py-2 px-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-[11px] font-semibold text-white border border-white/10 transition">
+            🗂️ Недавние (<span id="activeWindowsCount">0</span>)
+          </button>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-teal-950/40 border border-teal-500/20 px-3.5 py-2.5 text-[11px] text-teal-200 flex items-center gap-2">
+        <span>💡</span>
+        <span id="desktopHintText">Нажмите на сканер отпечатков на экране блокировки, чтобы войти!</span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /* ==========================================================================
+       FLYME AIOS 2 STATE & PARALLEL ENGINE
+       ========================================================================== */
+    const state = {
+      isLocked: true,
+      isAOD: false,
+      isDark: false,
+      animScale: 1,
+      wallpaper: 'wp-flyme-wave',
+      clockStyle: 'clock-modern',
+      iconRadius: '26%',
+      activeAppId: null,
+      openWindows: new Map(),
+      volume: 75,
+      musicPlaying: false,
+      trackIndex: 0,
+      tracks: [
+        { title: 'Flyme Alive Breeze', artist: 'Meizu Sound Lab', freq: 220 },
+        { title: 'Titanium Horizon', artist: 'Aicy Acoustic', freq: 261.63 },
+        { title: 'Teal Wave 2.0', artist: 'Shenzhen Ambient', freq: 196 }
+      ],
+      calcDisplay: '0',
+      notesList: [
+        { title: 'Заметки Flyme AIOS 2', body: 'Параллельные прерываемые анимации работают плавно даже при быстром переключении между 4 приложениями.' },
+        { title: 'Идеи для персонализации', body: 'Попробовать обои «Бирюзовая волна» и крупный редакционный шрифт часов на локскрине.' }
+      ],
+      galleryPhotos: [
+        { id: 1, title: 'Бирюзовый рассвет', bg: 'linear-gradient(135deg, #14b8a6, #1d4ed8)' },
+        { id: 2, title: 'Вечерний порт', bg: 'linear-gradient(135deg, #f43f5e, #6366f1)' },
+        { id: 3, title: 'Изумрудный туман', bg: 'linear-gradient(135deg, #10b981, #0f172a)' }
+      ]
+    };
+
+    /* Authentic FlymeOS App Definitions with Custom Vector Icons */
+    const APPS = [
+      { id: 'calendar', name: 'Календарь', dock: false },
+      { id: 'clock', name: 'Часы', dock: false },
+      { id: 'gallery', name: 'Галерея', dock: false },
+      { id: 'customize', name: 'Темы', dock: false },
+      { id: 'aicy', name: 'Aicy AI', dock: false },
+      { id: 'notes', name: 'Заметки', dock: false },
+      { id: 'music', name: 'Музыка', dock: false },
+      { id: 'weather', name: 'Погода', dock: false },
+      // Bottom Dock (Matching reference photo style: Phone, Camera, Browser, Settings)
+      { id: 'phone', name: 'Телефон', dock: true },
+      { id: 'camera', name: 'Камера', dock: true },
+      { id: 'browser', name: 'Браузер', dock: true },
+      { id: 'settings', name: 'Настройки', dock: true }
+    ];
+
+    function getAuthenticFlymeIconSVG(appId) {
+      const now = new Date();
+      const dayNum = now.getDate();
+      const weekdays = ['ВС', 'ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ'];
+      const dayName = weekdays[now.getDay()];
+
+      switch (appId) {
+        case 'calendar':
+          return `
+            <div class="w-full h-full bg-gradient-to-b from-white to-slate-100 flex flex-col items-center justify-center">
+              <span class="text-[9px] font-extrabold text-rose-500 tracking-wider leading-none">${dayName}</span>
+              <span class="text-[23px] font-extrabold text-slate-900 leading-tight mt-0.5">${dayNum}</span>
+            </div>`;
+        case 'clock':
+          return `
+            <div class="w-full h-full bg-[#11151f] flex items-center justify-center relative">
+              <svg viewBox="0 0 60 60" class="w-full h-full">
+                <defs>
+                  <linearGradient id="flymeClockSector" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#94a3b8" stop-opacity="0.55"/>
+                    <stop offset="100%" stop-color="#1e293b" stop-opacity="0.05"/>
+                  </linearGradient>
+                </defs>
+                <circle cx="30" cy="30" r="24" fill="#0b0e14" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+                <path d="M30 30 L30 6 A24 24 0 0 1 51 42 Z" fill="url(#flymeClockSector)"/>
+                <line id="iconClockHour" x1="30" y1="30" x2="30" y2="17" stroke="#f8fafc" stroke-width="2.4" stroke-linecap="round"/>
+                <line id="iconClockMin" x1="30" y1="30" x2="43" y2="30" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/>
+                <circle cx="30" cy="30" r="2.2" fill="#f43f5e"/>
+              </svg>
+            </div>`;
+        case 'gallery':
+          return `
+            <div class="w-full h-full bg-gradient-to-br from-[#2563eb] via-[#1d4ed8] to-[#1e3a8a] flex items-center justify-center relative">
+              <svg viewBox="0 0 60 60" class="w-11 h-11">
+                <path d="M30 10 C42 10 48 22 38 32 C28 42 16 34 22 20 C24 14 27 10 30 10 Z" fill="#60a5fa" opacity="0.9"/>
+                <path d="M44 30 C44 42 32 48 24 38 C16 28 24 18 36 22 C41 24 44 27 44 30 Z" fill="#93c5fd" opacity="0.85"/>
+                <path d="M16 36 C24 46 38 46 42 36 C34 38 24 38 16 36 Z" fill="#ffffff" opacity="0.95"/>
+              </svg>
+            </div>`;
+        case 'customize':
+          return `
+            <div class="w-full h-full grid grid-cols-2 grid-rows-2">
+              <div class="bg-[#ef4444]"></div>
+              <div class="bg-[#f59e0b]"></div>
+              <div class="bg-[#3b82f6]"></div>
+              <div class="bg-[#1e1b4b]"></div>
+            </div>`;
+        case 'aicy':
+          return `
+            <div class="w-full h-full bg-gradient-to-tr from-[#0d9488] via-[#06b6d4] to-[#6366f1] flex items-center justify-center">
+              <svg viewBox="0 0 48 48" class="w-8 h-8 text-white">
+                <path fill="currentColor" d="M24 6c1.5 8.5 5.5 12.5 14 14-8.5 1.5-12.5 5.5-14 14-1.5-8.5-5.5-12.5-14-14 8.5-1.5 12.5-5.5 14-14z"/>
+                <circle cx="36" cy="12" r="2.5" fill="#ccfbf1"/>
+              </svg>
+            </div>`;
+        case 'notes':
+          return `
+            <div class="w-full h-full bg-gradient-to-b from-[#fef3c7] to-[#fde68a] flex flex-col justify-between p-2.5">
+              <div class="w-full h-1.5 rounded bg-amber-500/80"></div>
+              <div class="space-y-1.5">
+                <div class="w-full h-1 rounded bg-amber-900/25"></div>
+                <div class="w-4/5 h-1 rounded bg-amber-900/25"></div>
+                <div class="w-3/5 h-1 rounded bg-amber-900/25"></div>
+              </div>
+              <div class="self-end w-3.5 h-3.5 rounded-full bg-amber-500"></div>
+            </div>`;
+        case 'music':
+          return `
+            <div class="w-full h-full bg-gradient-to-br from-[#ec4899] via-[#d946ef] to-[#7c3aed] flex items-center justify-center">
+              <svg viewBox="0 0 24 24" class="w-8 h-8 text-white" fill="currentColor">
+                <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+              </svg>
+            </div>`;
+        case 'weather':
+          return `
+            <div class="w-full h-full bg-gradient-to-b from-[#0ea5e9] to-[#38bdf8] flex items-center justify-center relative">
+              <div class="w-6 h-6 rounded-full bg-amber-300 shadow-md -translate-x-1.5 -translate-y-1.5"></div>
+              <div class="w-8 h-4 rounded-full bg-white/95 absolute bottom-3.5 right-2.5 shadow"></div>
+            </div>`;
+        case 'phone':
+          return `
+            <div class="w-full h-full bg-gradient-to-b from-[#22c55e] to-[#16a34a] flex items-center justify-center">
+              <svg viewBox="0 0 24 24" class="w-7 h-7 text-white" fill="currentColor">
+                <path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.07 21 3 13.93 3 5a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/>
+              </svg>
+            </div>`;
+        case 'camera':
+          return `
+            <div class="w-full h-full bg-gradient-to-b from-[#e2e8f0] to-[#94a3b8] flex items-center justify-center">
+              <div class="w-10 h-10 rounded-full bg-[#0f172a] border-2 border-slate-600 flex items-center justify-center shadow-inner">
+                <div class="w-5 h-5 rounded-full bg-gradient-to-tr from-[#0284c7] via-[#1e1b4b] to-[#38bdf8] border border-white/25"></div>
+              </div>
+            </div>`;
+        case 'browser':
+          return `
+            <div class="w-full h-full bg-gradient-to-br from-[#3b82f6] to-[#1d4ed8] flex items-center justify-center">
+              <svg viewBox="0 0 48 48" class="w-9 h-9">
+                <circle cx="24" cy="24" r="16" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="2.5"/>
+                <polygon points="24,12 29,24 24,36 19,24" fill="#ffffff"/>
+                <polygon points="24,12 29,24 24,24" fill="#38bdf8"/>
+              </svg>
+            </div>`;
+        case 'settings':
+          return `
+            <div class="w-full h-full bg-gradient-to-b from-[#64748b] to-[#334155] flex items-center justify-center">
+              <svg viewBox="0 0 24 24" class="w-7 h-7 text-white" fill="currentColor">
+                <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.49.49 0 00-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1115.6 12 3.61 3.61 0 0112 15.6z"/>
+              </svg>
+            </div>`;
+        default:
+          return `<div class="w-full h-full bg-teal-500"></div>`;
+      }
+    }
+
+    /* ==========================================================================
+       INITIALIZATION & LIVE CLOCKS
+       ========================================================================== */
+    function initOS() {
+      renderAppIcons();
+      updateClock();
+      setInterval(updateClock, 1000);
+      setupGestureNavigation();
+      setupEdgeBackGestures();
+      setupParallaxTilt();
+      updateTelemetry();
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const timeStr = `${hh}:${mm}`;
+
+      const days = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
+      const months = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+      const dateStr = `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]}`;
+
+      document.getElementById('statusTime').textContent = timeStr;
+      document.getElementById('lockClockText').textContent = timeStr;
+      document.getElementById('aodClock').textContent = timeStr;
+      document.getElementById('lockDate').textContent = dateStr;
+      document.getElementById('notifDateLabel').textContent = dateStr;
+
+      // Update live hands on the Clock app icon!
+      const hourAngle = ((now.getHours() % 12) + now.getMinutes() / 60) * 30;
+      const minAngle = now.getMinutes() * 6;
+      const hLine = document.getElementById('iconClockHour');
+      const mLine = document.getElementById('iconClockMin');
+      if (hLine) hLine.setAttribute('transform', `rotate(${hourAngle} 30 30)`);
+      if (mLine) mLine.setAttribute('transform', `rotate(${minAngle} 30 30)`);
+    }
+
+    function renderAppIcons() {
+      const grid = document.getElementById('homeAppGrid');
+      const dock = document.getElementById('homeDock');
+      grid.innerHTML = '';
+      dock.innerHTML = '';
+
+      APPS.forEach(app => {
+        const tile = document.createElement('div');
+        tile.className = 'app-icon-tile';
+        tile.dataset.appId = app.id;
+        tile.onclick = () => openApp(app.id);
+
+        tile.innerHTML = `
+          <div class="icon-squircle">
+            ${getAuthenticFlymeIconSVG(app.id)}
+          </div>
+          ${!app.dock ? `<span class="text-[11px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)] truncate max-w-[72px]">${app.name}</span>` : ''}
+        `;
+
+        if (app.dock) {
+          dock.appendChild(tile);
+        } else {
+          grid.appendChild(tile);
+        }
+      });
+    }
+
+    /* ==========================================================================
+       PARALLEL INTERRUPTIBLE ANIMATIONS (FLIP + Web Animations API)
+       ========================================================================== */
+    function getIconRectRelative(appId) {
+      const screen = document.getElementById('phoneScreen');
+      const screenRect = screen.getBoundingClientRect();
+      const tile = document.querySelector(`.app-icon-tile[data-app-id="${appId}"] .icon-squircle`);
+      if (!tile) {
+        return {
+          left: screenRect.width / 2 - 29,
+          top: screenRect.height / 2 - 29,
+          width: 58,
+          height: 58
+        };
+      }
+      const r = tile.getBoundingClientRect();
+      return {
+        left: r.left - screenRect.left,
+        top: r.top - screenRect.top,
+        width: r.width,
+        height: r.height
+      };
+    }
+
+    function openApp(appId) {
+      if (state.isLocked) unlockScreen();
+      closeRecents();
+      closeShades();
+
+      const appMeta = APPS.find(a => a.id === appId);
+      if (!appMeta) return;
+
+      const host = document.getElementById('appWindowsHost');
+      const screen = document.getElementById('phoneScreen');
+      const screenW = screen.clientWidth;
+      const screenH = screen.clientHeight;
+      const startRect = getIconRectRelative(appId);
+
+      // Parallel interruption: minimize any other foreground app simultaneously
+      state.openWindows.forEach((winObj, otherId) => {
+        if (otherId !== appId && winObj.state === 'open') {
+          minimizeAppToHome(otherId);
+        }
+      });
+
+      let winObj = state.openWindows.get(appId);
+      if (!winObj) {
+        const winEl = document.createElement('div');
+        winEl.className = 'parallel-app-window pointer-events-auto';
+        winEl.dataset.appId = appId;
+        winEl.innerHTML = buildAppContent(appMeta);
+        host.appendChild(winEl);
+
+        winObj = { el: winEl, anim: null, state: 'opening' };
+        state.openWindows.set(appId, winObj);
+      }
+
+      if (winObj.anim) {
+        winObj.anim.cancel();
+      }
+
+      winObj.state = 'open';
+      state.activeAppId = appId;
+      winObj.el.style.zIndex = 210 + state.openWindows.size;
+      winObj.el.style.pointerEvents = 'auto';
+
+      // Alive Wallpaper depth zoom & blur
+      const wp = document.getElementById('wallpaperLayer');
+      wp.style.transform = 'scale(1.08)';
+      wp.style.filter = 'blur(10px)';
+
+      const duration = Math.round(450 * state.animScale);
+
+      winObj.anim = winObj.el.animate([
+        {
+          left: `${startRect.left}px`,
+          top: `${startRect.top}px`,
+          width: `${startRect.width}px`,
+          height: `${startRect.height}px`,
+          borderRadius: state.iconRadius,
+          opacity: 0.72
+        },
+        {
+          left: '0px',
+          top: '0px',
+          width: `${screenW}px`,
+          height: `${screenH}px`,
+          borderRadius: '45px',
+          opacity: 1
+        }
+      ], {
+        duration,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        fill: 'forwards'
+      });
+
+      winObj.anim.onfinish = () => {
+        if (winObj.state === 'open') {
+          winObj.el.style.left = '0px';
+          winObj.el.style.top = '0px';
+          winObj.el.style.width = '100%';
+          winObj.el.style.height = '100%';
+          winObj.el.style.borderRadius = '45px';
+          winObj.el.style.opacity = '1';
+        }
+      };
+
+      updateTelemetry();
+    }
+
+    function minimizeAppToHome(appId) {
+      const winObj = state.openWindows.get(appId);
+      if (!winObj) return;
+
+      if (winObj.anim) {
+        winObj.anim.cancel();
+      }
+
+      const targetRect = getIconRectRelative(appId);
+      const currentRect = winObj.el.getBoundingClientRect();
+      const screenRect = document.getElementById('phoneScreen').getBoundingClientRect();
+
+      const fromLeft = currentRect.left - screenRect.left;
+      const fromTop = currentRect.top - screenRect.top;
+      const fromW = currentRect.width || screenRect.width;
+      const fromH = currentRect.height || screenRect.height;
+
+      winObj.state = 'minimized';
+      winObj.el.style.pointerEvents = 'none';
+
+      if (state.activeAppId === appId) {
+        state.activeAppId = null;
+        const wp = document.getElementById('wallpaperLayer');
+        wp.style.transform = 'scale(1)';
+        wp.style.filter = 'blur(0px)';
+      }
+
+      const duration = Math.round(410 * state.animScale);
+
+      winObj.anim = winObj.el.animate([
+        {
+          left: `${fromLeft}px`,
+          top: `${fromTop}px`,
+          width: `${fromW}px`,
+          height: `${fromH}px`,
+          borderRadius: '38px',
+          opacity: 1
+        },
+        {
+          left: `${targetRect.left}px`,
+          top: `${targetRect.top}px`,
+          width: `${targetRect.width}px`,
+          height: `${targetRect.height}px`,
+          borderRadius: state.iconRadius,
+          opacity: 0
+        }
+      ], {
+        duration,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        fill: 'forwards'
+      });
+
+      winObj.anim.onfinish = () => {
+        if (winObj.state === 'minimized') {
+          winObj.el.style.opacity = '0';
+        }
+      };
+
+      updateTelemetry();
+    }
+
+    function goHome() {
+      closeShades();
+      closeRecents();
+      if (state.activeAppId) {
+        minimizeAppToHome(state.activeAppId);
+      }
+    }
+
+    /* ==========================================================================
+       RECENTS / MULTITASKING
+       ========================================================================== */
+    function openRecents() {
+      if (state.isLocked) return;
+      if (state.activeAppId) {
+        minimizeAppToHome(state.activeAppId);
+      }
+      const layer = document.getElementById('recentsLayer');
+      const container = document.getElementById('recentsContainer');
+      container.innerHTML = '';
+
+      if (state.openWindows.size === 0) {
+        container.innerHTML = `<div class="w-full text-center text-slate-300 text-xs py-20">Нет активных окон в памяти</div>`;
+      } else {
+        state.openWindows.forEach((winObj, appId) => {
+          const meta = APPS.find(a => a.id === appId);
+          const card = document.createElement('div');
+          card.className = 'snap-center shrink-0 w-56 h-[400px] rounded-[34px] bg-slate-900/90 border border-white/20 shadow-2xl flex flex-col justify-between p-4 text-white cursor-pointer hover:scale-[1.02] transition relative overflow-hidden';
+          card.onclick = () => openApp(appId);
+
+          card.innerHTML = `
+            <div class="flex items-center justify-between z-10">
+              <div class="flex items-center gap-2">
+                <div class="w-7 h-7 rounded-xl overflow-hidden">${getAuthenticFlymeIconSVG(appId)}</div>
+                <span class="text-xs font-bold">${meta.name}</span>
+              </div>
+              <button onclick="event.stopPropagation(); closeSingleApp('${appId}')" class="w-6 h-6 rounded-full bg-white/15 hover:bg-rose-500 text-[10px] flex items-center justify-center">✕</button>
+            </div>
+            <div class="my-auto text-center space-y-2.5 z-10">
+              <div class="w-16 h-16 mx-auto rounded-3xl overflow-hidden shadow-xl">${getAuthenticFlymeIconSVG(appId)}</div>
+              <div class="text-xs text-slate-300">Коснитесь для возврата</div>
+            </div>
+            <div class="text-[10px] text-center text-teal-300/80">Flyme Parallel Keep-Alive</div>
+          `;
+          container.appendChild(card);
+        });
+      }
+
+      layer.classList.add('open');
+    }
+
+    function closeRecents() {
+      document.getElementById('recentsLayer').classList.remove('open');
+    }
+
+    function closeSingleApp(appId) {
+      const winObj = state.openWindows.get(appId);
+      if (winObj) {
+        winObj.el.remove();
+        state.openWindows.delete(appId);
+        updateTelemetry();
+        openRecents();
+      }
+    }
+
+    function closeAllApps() {
+      state.openWindows.forEach(w => w.el.remove());
+      state.openWindows.clear();
+      state.activeAppId = null;
+      updateTelemetry();
+      closeRecents();
+    }
+
+    function updateTelemetry() {
+      document.getElementById('activeWindowsCount').textContent = state.openWindows.size;
+    }
+
+    /* ==========================================================================
+       LOCK SCREEN, ULTRASONIC FINGERPRINT & GESTURES
+       ========================================================================== */
+    function togglePowerLock() {
+      const lockEl = document.getElementById('lockScreen');
+      const aodEl = document.getElementById('aodLayer');
+
+      if (!state.isLocked) {
+        goHome();
+        state.isLocked = true;
+        state.isAOD = true;
+        lockEl.style.transform = 'translateY(0)';
+        lockEl.style.opacity = '1';
+        lockEl.style.pointerEvents = 'auto';
+        aodEl.classList.add('active');
+        showDesktopHint('Экран заблокирован (AOD). Коснитесь сканера отпечатков внизу экрана.');
+      } else if (state.isAOD) {
+        wakeFromAOD();
+      } else {
+        state.isAOD = true;
+        aodEl.classList.add('active');
+      }
+    }
+
+    function wakeFromAOD() {
+      state.isAOD = false;
+      document.getElementById('aodLayer').classList.remove('active');
+    }
+
+    function triggerFingerprintUnlock() {
+      // Ultrasonic ripple visual flash
+      const screen = document.getElementById('phoneScreen');
+      const flash = document.createElement('div');
+      flash.className = 'absolute inset-0 z-[880] pointer-events-none';
+      flash.style.background = 'radial-gradient(circle at 50% 88%, rgba(45,212,191,0.45) 0%, transparent 65%)';
+      screen.appendChild(flash);
+      flash.animate([{ opacity: 1, transform: 'scale(0.8)' }, { opacity: 0, transform: 'scale(1.4)' }], { duration: 420 }).onfinish = () => flash.remove();
+
+      unlockScreen();
+      showDesktopHint('Разблокировано ультразвуковым сканером Flyme!');
+    }
+
+    function unlockScreen() {
+      wakeFromAOD();
+      state.isLocked = false;
+      const lockEl = document.getElementById('lockScreen');
+      lockEl.style.transform = 'translateY(-105%)';
+      lockEl.style.opacity = '0';
+      lockEl.style.pointerEvents = 'none';
+      animateIconsFlyIn();
+    }
+
+    function animateIconsFlyIn() {
+      const tiles = document.querySelectorAll('#homeAppGrid .app-icon-tile');
+      tiles.forEach((tile, idx) => {
+        tile.animate([
+          { transform: 'translateY(34px) scale(0.82)', opacity: 0 },
+          { transform: 'translateY(0) scale(1)', opacity: 1 }
+        ], {
+          duration: Math.round((360 + idx * 24) * state.animScale),
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          fill: 'backwards'
+        });
+      });
+    }
+
+    function setupGestureNavigation() {
+      const zone = document.getElementById('gestureZone');
+      let startY = 0;
+      let startTime = 0;
+      let dragging = false;
+      let longPressTimer = null;
+
+      const onStart = (y) => {
+        startY = y;
+        startTime = Date.now();
+        dragging = true;
+        longPressTimer = setTimeout(() => {
+          if (dragging && Math.abs(startY - y) < 10) {
+            dragging = false;
+            toggleAicyOverlay();
+          }
+        }, 520);
+      };
+
+      const onMove = (y) => {
+        if (!dragging) return;
+        const dy = startY - y;
+        if (dy > 8 && longPressTimer) {
+          clearTimeout(longPressTimer);
+          longPressTimer = null;
+        }
+        if (dy > 0 && state.activeAppId) {
+          const winObj = state.openWindows.get(state.activeAppId);
+          if (winObj) {
+            const scale = Math.max(0.72, 1 - dy / 720);
+            winObj.el.style.transform = `translateY(${-dy * 0.45}px) scale(${scale})`;
+            winObj.el.style.borderRadius = '38px';
+          }
+        }
+      };
+
+      const onEnd = (y) => {
+        if (longPressTimer) clearTimeout(longPressTimer);
+        if (!dragging) return;
+        dragging = false;
+        const dy = startY - y;
+        const dt = Date.now() - startTime;
+
+        if (state.activeAppId) {
+          const winObj = state.openWindows.get(state.activeAppId);
+          if (winObj) winObj.el.style.transform = '';
+        }
+
+        if (dy > 32) {
+          if (state.isLocked) {
+            unlockScreen();
+          } else if (dt > 320 && dy > 52) {
+            openRecents();
+          } else {
+            goHome();
+          }
+        }
+      };
+
+      zone.addEventListener('mousedown', e => onStart(e.clientY));
+      window.addEventListener('mousemove', e => onMove(e.clientY));
+      window.addEventListener('mouseup', e => onEnd(e.clientY));
+
+      zone.addEventListener('touchstart', e => onStart(e.touches[0].clientY), { passive: true });
+      window.addEventListener('touchmove', e => onMove(e.touches[0].clientY), { passive: true });
+      window.addEventListener('touchend', e => onEnd(e.changedTouches[0].clientY));
+    }
+
+    function setupEdgeBackGestures() {
+      const leftEdge = document.getElementById('edgeBackLeft');
+      const rightEdge = document.getElementById('edgeBackRight');
+      const bubble = document.getElementById('backBubble');
+      let startX = 0;
+      let side = null;
+
+      const start = (x, s) => {
+        startX = x;
+        side = s;
+        bubble.style.left = s === 'left' ? '12px' : 'auto';
+        bubble.style.right = s === 'right' ? '12px' : 'auto';
+        bubble.textContent = s === 'left' ? '‹' : '›';
+      };
+
+      const move = (x) => {
+        if (!side) return;
+        const dx = side === 'left' ? x - startX : startX - x;
+        if (dx > 10) {
+          bubble.style.transform = `translateY(-50%) scale(${Math.min(1.1, dx / 45)})`;
+        }
+      };
+
+      const end = (x) => {
+        if (!side) return;
+        const dx = side === 'left' ? x - startX : startX - x;
+        bubble.style.transform = 'translateY(-50%) scale(0)';
+        if (dx > 40) {
+          goHome();
+        }
+        side = null;
+      };
+
+      leftEdge.addEventListener('mousedown', e => start(e.clientX, 'left'));
+      rightEdge.addEventListener('mousedown', e => start(e.clientX, 'right'));
+      window.addEventListener('mousemove', e => move(e.clientX));
+      window.addEventListener('mouseup', e => end(e.clientX));
+    }
+
+    function setupParallaxTilt() {
+      const chassis = document.getElementById('phoneChassis');
+      const wp = document.getElementById('wallpaperLayer');
+      window.addEventListener('mousemove', (e) => {
+        if (window.innerWidth < 1024) return;
+        const nx = (e.clientX / window.innerWidth - 0.5) * 2;
+        const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+        chassis.style.transform = `perspective(1200px) rotateY(${nx * 2.5}deg) rotateX(${-ny * 2.5}deg)`;
+        if (!state.activeAppId) {
+          wp.style.transform = `translate(${-nx * 8}px, ${-ny * 8}px) scale(1.03)`;
+        }
+      });
+    }
+
+    /* ==========================================================================
+       WEB AUDIO SYNTHESIZER FOR FLYME MUSIC & LIVE CAPSULE
+       ========================================================================== */
+    let audioCtx = null;
+    let musicInterval = null;
+
+    function toggleMusicAudio(e) {
+      if (e) e.stopPropagation();
+      state.musicPlaying = !state.musicPlaying;
+      const eq = document.getElementById('capsuleEq');
+      const capBtn = document.getElementById('capsulePlayBtn');
+      const ccBtn = document.getElementById('ccPlayBtn');
+
+      if (state.musicPlaying) {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        eq.classList.remove('paused');
+        capBtn.textContent = '⏸';
+        ccBtn.textContent = 'Пауза';
+        playAmbientLoop();
+      } else {
+        eq.classList.add('paused');
+        capBtn.textContent = '▶';
+        ccBtn.textContent = 'Играть';
+        if (musicInterval) clearInterval(musicInterval);
+      }
+    }
+
+    function playAmbientLoop() {
+      if (musicInterval) clearInterval(musicInterval);
+      const triggerChord = () => {
+        if (!state.musicPlaying || !audioCtx) return;
+        const base = state.tracks[state.trackIndex].freq;
+        [1, 1.25, 1.5].forEach((mult, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = idx === 0 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(base * mult, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.035, audioCtx.currentTime + 0.35);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 2.1);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 2.2);
+        });
+      };
+      triggerChord();
+      musicInterval = setInterval(triggerChord, 2300);
+    }
+
+    function nextTrack(e) {
+      if (e) e.stopPropagation();
+      state.trackIndex = (state.trackIndex + 1) % state.tracks.length;
+      const t = state.tracks[state.trackIndex];
+      document.getElementById('capsuleTrackTitle').textContent = t.title;
+      document.getElementById('ccTrackName').textContent = t.title;
+      if (state.musicPlaying) playAmbientLoop();
+    }
+
+    /* ==========================================================================
+       SHADES, HARDWARE CONTROLS & CUSTOMIZATION
+       ========================================================================== */
+    function closeShades() {
+      document.getElementById('controlCenter').classList.remove('open');
+      document.getElementById('notificationsShade').classList.remove('open');
+    }
+
+    function toggleControlCenter() {
+      if (state.isLocked) unlockScreen();
+      document.getElementById('notificationsShade').classList.remove('open');
+      document.getElementById('controlCenter').classList.toggle('open');
+    }
+
+    function toggleNotificationsShade() {
+      if (state.isLocked) unlockScreen();
+      document.getElementById('controlCenter').classList.remove('open');
+      document.getElementById('notificationsShade').classList.toggle('open');
+    }
+
+    function stepVolumeHardware() {
+      state.volume = state.volume >= 100 ? 25 : state.volume + 25;
+      setVolumeLevel(state.volume);
+      const hud = document.getElementById('volumeHud');
+      hud.style.opacity = '1';
+      clearTimeout(hud._timer);
+      hud._timer = setTimeout(() => { hud.style.opacity = '0'; }, 1600);
+    }
+
+    function setVolumeLevel(val) {
+      state.volume = Number(val);
+      document.getElementById('volVal').textContent = `${val}%`;
+      document.getElementById('volumeHudBar').style.height = `${val}%`;
+      document.getElementById('volumeHudText').textContent = val;
+    }
+
+    function updateBrightness(val) {
+      document.getElementById('brightVal').textContent = `${val}%`;
+      const opacity = (100 - val) / 110;
+      document.getElementById('brightnessOverlay').style.opacity = opacity.toFixed(2);
+    }
+
+    function toggleQuickTile(btn) {
+      const active = btn.dataset.active === 'true';
+      btn.dataset.active = (!active).toString();
+      if (!active) {
+        btn.classList.remove('bg-white/10', 'text-white');
+        btn.classList.add('bg-teal-400', 'text-slate-950');
+      } else {
+        btn.classList.remove('bg-teal-400', 'bg-blue-500', 'bg-emerald-400', 'text-slate-950');
+        btn.classList.add('bg-white/10', 'text-white');
+      }
+    }
+
+    function toggleFlashlight(btn) {
+      const active = btn.classList.toggle('ring-2');
+      btn.classList.toggle('ring-amber-300', active);
+      showDesktopHint(active ? '🔦 LED-вспышка активирована' : 'Фонарик выключен');
+    }
+
+    function toggleCapsuleExpand(e) {
+      e.stopPropagation();
+      const cap = document.getElementById('flymeCapsule');
+      const expanded = cap.classList.toggle('expanded');
+      document.getElementById('capsuleExpandedBody').classList.toggle('hidden', !expanded);
+    }
+
+    function setWallpaper(wpClass, glowColor) {
+      const wp = document.getElementById('wallpaperLayer');
+      wp.className = `wallpaper-layer ${wpClass}`;
+      state.wallpaper = wpClass;
+      document.getElementById('studioGlow1').style.background = glowColor;
+    }
+
+    function setLockClockStyle(styleClass) {
+      const el = document.getElementById('lockClockText');
+      el.classList.remove('clock-modern', 'clock-editorial', 'clock-tech');
+      el.classList.add(styleClass);
+      state.clockStyle = styleClass;
+    }
+
+    function setIconShape(radius) {
+      state.iconRadius = radius;
+      document.documentElement.style.setProperty('--icon-radius', radius);
+    }
+
+    function toggleTheme() {
+      state.isDark = !state.isDark;
+      document.body.classList.toggle('dark-theme', state.isDark);
+    }
+
+    function setAnimSpeed(scale, btn) {
+      state.animScale = scale;
+      document.documentElement.style.setProperty('--anim-scale', scale);
+      document.querySelectorAll('.speed-btn').forEach(b => {
+        b.classList.remove('bg-teal-400', 'text-slate-950');
+        b.classList.add('text-slate-300');
+      });
+      if (btn) {
+        btn.classList.add('bg-teal-400', 'text-slate-950');
+        btn.classList.remove('text-slate-300');
+      }
+      document.getElementById('speedBadge').textContent = scale === 1 ? '1.0x' : scale < 3 ? '0.45x' : '0.25x';
+    }
+
+    /* ==========================================================================
+       AICY AI ASSISTANT
+       ========================================================================== */
+    function toggleAicyOverlay() {
+      if (state.isLocked) unlockScreen();
+      const overlay = document.getElementById('aicyOverlay');
+      const glow = document.getElementById('aiEdgeGlow');
+      const isOpen = overlay.classList.toggle('open');
+      glow.classList.toggle('active', isOpen);
+    }
+
+    function handleAicySubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('aicyInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      runAicyCommand(text);
+    }
+
+    function runAicyCommand(cmd) {
+      const log = document.getElementById('aicyChatLog');
+      log.innerHTML += `<div class="p-2.5 rounded-2xl bg-teal-500/25 text-white ml-8 text-right">${cmd}</div>`;
+
+      const lower = cmd.toLowerCase();
+      let reply = 'Команда выполнена в Flyme AIOS 2.';
+
+      if (lower.includes('обои')) {
+        const wps = ['wp-flyme-wave', 'wp-flyme-emerald', 'wp-flyme-aurora', 'wp-flyme-sunset'];
+        const next = wps[(wps.indexOf(state.wallpaper) + 1) % wps.length];
+        setWallpaper(next, '#14b8a6');
+        reply = 'Обновил живые обои Flyme Alive!';
+      } else if (lower.includes('тем') || lower.includes('тёмн')) {
+        toggleTheme();
+        reply = state.isDark ? 'Включил тёмную тему интерфейса.' : 'Переключил на светлую тему.';
+      } else if (lower.includes('музык')) {
+        if (!state.musicPlaying) toggleMusicAudio();
+        reply = 'Запустил синтезированный эмбиент в живой капсуле!';
+      } else if (lower.includes('камер')) {
+        setTimeout(() => { toggleAicyOverlay(); openApp('camera'); }, 300);
+        reply = 'Открываю AI-камеру...';
+      }
+
+      setTimeout(() => {
+        log.innerHTML += `<div class="p-2.5 rounded-2xl bg-white/10 text-slate-100 mr-6">✨ ${reply}</div>`;
+        log.scrollTop = log.scrollHeight;
+      }, 200);
+    }
+
+    function showDesktopHint(text) {
+      document.getElementById('desktopHintText').textContent = text;
+    }
+
+    /* ==========================================================================
+       INTERACTIVE APPS BUILDER
+       ========================================================================== */
+    function buildAppContent(meta) {
+      const header = `
+        <div class="pt-12 pb-3 px-5 flex items-center justify-between border-b border-slate-500/15 shrink-0">
+          <div class="flex items-center gap-2.5">
+            <div class="w-7 h-7 rounded-xl overflow-hidden shadow">${getAuthenticFlymeIconSVG(meta.id)}</div>
+            <h2 class="text-base font-bold tracking-tight">${meta.name}</h2>
+          </div>
+          <button onclick="goHome()" class="px-3 py-1 rounded-full bg-slate-500/15 hover:bg-slate-500/25 text-xs font-semibold">Домой</button>
+        </div>
+      `;
+
+      if (meta.id === 'customize') {
+        return `
+          ${header}
+          <div class="p-5 overflow-y-auto space-y-5 flex-1 no-scrollbar pb-12">
+            <div class="rounded-3xl p-4 bg-gradient-to-r from-teal-500/15 to-blue-500/15 border border-teal-500/25">
+              <div class="text-xs font-bold text-teal-500 uppercase tracking-wider mb-1">Темы и Локскрин Flyme AIOS 2</div>
+              <div class="text-xs opacity-85">Настройте живые обои, стиль часов на экране блокировки и геометрию иконок.</div>
+            </div>
+
+            <div>
+              <div class="text-xs font-bold opacity-75 mb-2">1. Живые обои Flyme Alive</div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="setWallpaper('wp-flyme-wave', '#14b8a6')" class="h-20 rounded-2xl wp-flyme-wave p-2.5 flex items-end text-white text-xs font-bold shadow">Бирюзовая волна</button>
+                <button onclick="setWallpaper('wp-flyme-emerald', '#10b981')" class="h-20 rounded-2xl wp-flyme-emerald p-2.5 flex items-end text-white text-xs font-bold shadow">Изумруд и золото</button>
+                <button onclick="setWallpaper('wp-flyme-aurora', '#38bdf8')" class="h-20 rounded-2xl wp-flyme-aurora p-2.5 flex items-end text-white text-xs font-bold shadow">Титановое сияние</button>
+                <button onclick="setWallpaper('wp-flyme-sunset', '#fb7185')" class="h-20 rounded-2xl wp-flyme-sunset p-2.5 flex items-end text-white text-xs font-bold shadow">Закат Флайм</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-xs font-bold opacity-75 mb-2">2. Шрифт часов на экране блокировки</div>
+              <div class="grid grid-cols-3 gap-2">
+                <button onclick="setLockClockStyle('clock-modern')" class="p-3 rounded-2xl bg-slate-500/10 hover:bg-teal-500/20 text-xs font-bold">Modern</button>
+                <button onclick="setLockClockStyle('clock-editorial')" class="p-3 rounded-2xl bg-slate-500/10 hover:bg-teal-500/20 text-xs clock-editorial font-bold">Editorial</button>
+                <button onclick="setLockClockStyle('clock-tech')" class="p-3 rounded-2xl bg-slate-500/10 hover:bg-teal-500/20 text-xs clock-tech font-bold">Tech</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-xs font-bold opacity-75 mb-2">3. Форма иконок</div>
+              <div class="grid grid-cols-3 gap-2">
+                <button onclick="setIconShape('26%')" class="p-3 rounded-2xl bg-slate-500/10 hover:bg-teal-500/20 text-xs font-semibold">Flyme Squircle</button>
+                <button onclick="setIconShape('50%')" class="p-3 rounded-2xl bg-slate-500/10 hover:bg-teal-500/20 text-xs font-semibold">Круг</button>
+                <button onclick="setIconShape('16%')" class="p-3 rounded-2xl bg-slate-500/10 hover:bg-teal-500/20 text-xs font-semibold">Квадрат</button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between p-4 rounded-2xl bg-slate-500/10">
+              <div>
+                <div class="text-xs font-bold">Тёмный режим OLED</div>
+                <div class="text-[11px] opacity-70">Глубокий чёрный и стеклянные панели</div>
+              </div>
+              <button onclick="toggleTheme()" class="px-4 py-2 rounded-xl bg-teal-400 text-slate-950 font-bold text-xs">Переключить</button>
+            </div>
+          </div>
+        `;
+      }
+
+      if (meta.id === 'camera') {
+        return `
+          <div class="relative w-full h-full bg-black text-white flex flex-col justify-between pt-12 pb-10 px-5">
+            <div class="flex items-center justify-between z-10">
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-white/15">Flyme AI Камера • 50 МП</span>
+              <button onclick="goHome()" class="w-8 h-8 rounded-full bg-white/15 text-xs">✕</button>
+            </div>
+            <div id="camViewfinder" class="relative flex-1 my-4 rounded-3xl overflow-hidden wp-flyme-wave flex items-center justify-center">
+              <div class="w-40 h-40 rounded-full border border-dashed border-teal-300/75 flex items-center justify-center">
+                <span class="text-[11px] bg-black/55 px-2.5 py-1 rounded-full">Aicy Автофокус • 1.0x</span>
+              </div>
+            </div>
+            <div class="space-y-4">
+              <div class="flex justify-center gap-2 text-xs">
+                <button onclick="setCamFilter('none')" class="px-3 py-1 rounded-full bg-white/15">Оригинал</button>
+                <button onclick="setCamFilter('hue-rotate(85deg) saturate(1.5)')" class="px-3 py-1 rounded-full bg-white/15">Неон</button>
+                <button onclick="setCamFilter('grayscale(1) contrast(1.25)')" class="px-3 py-1 rounded-full bg-white/15">Монохром</button>
+              </div>
+              <div class="flex items-center justify-center">
+                <button onclick="snapPhoto()" class="w-16 h-16 rounded-full border-4 border-white p-1 active:scale-90 transition">
+                  <div class="w-full h-full rounded-full bg-white"></div>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (meta.id === 'music') {
+        return `
+          ${header}
+          <div class="p-6 flex-1 flex flex-col items-center justify-between pb-12 text-center">
+            <div class="w-48 h-48 rounded-[36px] wp-flyme-wave shadow-2xl flex items-center justify-center mt-4 border border-white/25">
+              <span class="text-5xl">🎵</span>
+            </div>
+            <div>
+              <h3 class="text-lg font-extrabold">${state.tracks[state.trackIndex].title}</h3>
+              <p class="text-xs opacity-70 mt-1">${state.tracks[state.trackIndex].artist} • Web Audio API</p>
+            </div>
+            <div class="flex items-center gap-5">
+              <button onclick="nextTrack(event)" class="w-12 h-12 rounded-full bg-slate-500/15 flex items-center justify-center text-lg">⏮</button>
+              <button onclick="toggleMusicAudio(event)" class="w-16 h-16 rounded-full bg-teal-400 text-slate-950 font-bold text-xl flex items-center justify-center shadow-lg">⏯</button>
+              <button onclick="nextTrack(event)" class="w-12 h-12 rounded-full bg-slate-500/15 flex items-center justify-center text-lg">⏭</button>
+            </div>
+          </div>
+        `;
+      }
+
+      if (meta.id === 'settings') {
+        return `
+          ${header}
+          <div class="p-5 space-y-3 overflow-y-auto flex-1 pb-12">
+            <div class="p-4 rounded-3xl bg-gradient-to-r from-slate-800 to-slate-900 text-white flex items-center justify-between">
+              <div>
+                <div class="text-xs text-teal-400 font-bold">FlymeOS Custom Build</div>
+                <div class="text-base font-extrabold">Flyme AIOS 2.0.8</div>
+                <div class="text-[11px] text-slate-300 mt-0.5">OLED 120 Гц • Параллельный движок</div>
+              </div>
+              <div class="text-3xl">📱</div>
+            </div>
+            <div onclick="openApp('customize')" class="p-4 rounded-2xl bg-slate-500/10 flex items-center justify-between cursor-pointer">
+              <span class="text-xs font-bold">🎨 Персонализация и обои Alive</span>
+              <span>→</span>
+            </div>
+            <div onclick="toggleTheme()" class="p-4 rounded-2xl bg-slate-500/10 flex items-center justify-between cursor-pointer">
+              <span class="text-xs font-bold">🌗 Тёмная / Светлая тема</span>
+              <span>→</span>
+            </div>
+            <div onclick="toggleAicyOverlay()" class="p-4 rounded-2xl bg-slate-500/10 flex items-center justify-between cursor-pointer">
+              <span class="text-xs font-bold">✨ Интеллект Aicy AI</span>
+              <span>→</span>
+            </div>
+          </div>
+        `;
+      }
+
+      if (meta.id === 'phone') {
+        return `
+          ${header}
+          <div class="p-5 flex-1 flex flex-col justify-between pb-10">
+            <div id="dialDisplay" class="text-center text-2xl font-bold tracking-wider py-4 min-h-[56px]">+7 (999) 210-20-26</div>
+            <div class="grid grid-cols-3 gap-3 max-w-[260px] mx-auto w-full">
+              ${['1','2','3','4','5','6','7','8','9','*','0','#'].map(d => `
+                <button onclick="document.getElementById('dialDisplay').textContent += '${d}'" class="h-14 rounded-full bg-slate-500/15 text-lg font-bold active:scale-90 transition">${d}</button>
+              `).join('')}
+            </div>
+            <div class="flex justify-center gap-4 pt-2">
+              <button onclick="showDesktopHint('📞 Вызов с ИИ-шумоподавлением Flyme...')" class="w-14 h-14 rounded-full bg-emerald-500 text-white text-xl flex items-center justify-center shadow-lg active:scale-90 transition">📞</button>
+              <button onclick="document.getElementById('dialDisplay').textContent = ''" class="w-14 h-14 rounded-full bg-slate-500/15 text-sm font-bold flex items-center justify-center">⌫</button>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        ${header}
+        <div class="p-6 flex-1 flex flex-col items-center justify-center text-center space-y-4 pb-12">
+          <div class="w-20 h-20 rounded-3xl overflow-hidden shadow-2xl">${getAuthenticFlymeIconSVG(meta.id)}</div>
+          <div>
+            <h3 class="text-lg font-bold">${meta.name}</h3>
+            <p class="text-xs opacity-75 max-w-[250px] mt-1">Приложение запущено в параллельном окне Flyme AIOS 2. Смахните вверх снизу или от края экрана для выхода.</p>
+          </div>
+          <button onclick="goHome()" class="px-5 py-2.5 rounded-2xl bg-teal-400 text-slate-950 text-xs font-bold shadow">На рабочий стол</button>
+        </div>
+      `;
+    }
+
+    function setCamFilter(filter) {
+      const vf = document.getElementById('camViewfinder');
+      if (vf) vf.style.filter = filter;
+    }
+
+    function snapPhoto() {
+      const vf = document.getElementById('camViewfinder');
+      if (!vf) return;
+      vf.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 220 });
+      showDesktopHint('📸 Фото сохранено в Галерею Flyme!');
+    }
+
+    window.onload = initOS;
+  </script>
+</body>
+</html>
