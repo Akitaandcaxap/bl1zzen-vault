@@ -229,8 +229,11 @@
             background-color: var(--md-sys-color-primary);
             color: var(--md-sys-color-on-primary);
             text-decoration: none;
+            border: none;
+            cursor: pointer;
             padding: 10px 20px;
             border-radius: 100px;
+            font-family: 'Roboto', sans-serif;
             font-size: 14px;
             font-weight: 500;
             flex-shrink: 0;
@@ -240,6 +243,11 @@
         .download-btn:hover {
             background-color: #583E94;
             box-shadow: 0 2px 6px rgba(103, 80, 164, 0.3);
+        }
+
+        .download-btn:disabled {
+            opacity: 0.65;
+            cursor: wait;
         }
 
         .download-btn .material-symbols-rounded {
@@ -368,6 +376,49 @@
         return !ext || ALLOWED_EXTENSIONS.includes(ext);
     }
 
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    async function triggerDownload(btnEl, url, fileName) {
+        const safeName = fileName || 'download';
+        const labelEl = btnEl ? btnEl.querySelector('span:last-child') : null;
+        const originalText = labelEl ? labelEl.textContent : 'Скачать';
+
+        if (btnEl) {
+            btnEl.disabled = true;
+            if (labelEl) labelEl.textContent = 'Загрузка...';
+        }
+
+        try {
+            const res = await fetch(url);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const buffer = await res.arrayBuffer();
+            const blob = new Blob([buffer], { type: 'application/octet-stream' });
+            const blobUrl = URL.createObjectURL(blob);
+
+            const a = document.createElement('a');
+            a.href = blobUrl;
+            a.download = safeName;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+        } catch (_) {
+            window.open(url, '_blank', 'noopener,noreferrer');
+        } finally {
+            if (btnEl) {
+                btnEl.disabled = false;
+                if (labelEl) labelEl.textContent = originalText;
+            }
+        }
+    }
+
     async function fetchExternalFiles() {
         try {
             const res = await fetch(`${EXTERNAL_JSON_PATH}?t=${Date.now()}`);
@@ -462,7 +513,7 @@
                 <div class="status-box">
                     <span class="material-symbols-rounded" style="font-size: 40px; color: var(--md-sys-color-primary); margin-bottom: 8px;">error</span>
                     <p style="font-weight: 500; color: var(--md-sys-color-on-background);">Ошибка загрузки списка файлов</p>
-                    <p style="font-size: 14px; margin-top: 4px;">${err.message}</p>
+                    <p style="font-size: 14px; margin-top: 4px;">${escapeHtml(err.message)}</p>
                 </div>
             `;
         }
@@ -483,27 +534,36 @@
             return;
         }
 
-        listEl.innerHTML = files.map(file => `
+        listEl.innerHTML = files.map((file, idx) => `
             <div class="file-card">
                 <div class="file-left">
                     <div class="file-icon-box">
                         <span class="material-symbols-rounded">${getFileIcon(file.ext)}</span>
                     </div>
                     <div class="file-info">
-                        <div class="file-name" title="${file.name}">${file.name}</div>
+                        <div class="file-name" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</div>
                         <div class="file-details">
-                            ${file.ext ? `<span class="ext-chip">.${file.ext}</span>` : `<span class="ext-chip">file</span>`}
+                            ${file.ext ? `<span class="ext-chip">.${escapeHtml(file.ext)}</span>` : `<span class="ext-chip">file</span>`}
                             <span>${formatBytes(file.size)}</span>
-                            ${file.folder ? `<span>• 📁 ${file.folder}</span>` : ''}
+                            ${file.folder ? `<span>• 📁 ${escapeHtml(file.folder)}</span>` : ''}
                         </div>
                     </div>
                 </div>
-                <a href="${file.downloadUrl}" class="download-btn" download="${file.name}">
+                <button type="button" class="download-btn" data-index="${idx}">
                     <span class="material-symbols-rounded">download</span>
                     <span>Скачать</span>
-                </a>
+                </button>
             </div>
         `).join('');
+
+        listEl.querySelectorAll('.download-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const file = files[Number(btn.dataset.index)];
+                if (file) {
+                    triggerDownload(btn, file.downloadUrl, file.name);
+                }
+            });
+        });
     }
 
     const searchInput = document.getElementById('searchInput');
