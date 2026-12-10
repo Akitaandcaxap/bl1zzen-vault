@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bl1zzen's vault</title>
+    <title>Bl1zzen's Vault</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
@@ -27,7 +27,7 @@
             --md-sys-color-outline-variant: #CAC4D0;
         }
 
-        * {
+        *, *::before, *::after {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
@@ -284,30 +284,30 @@
 <div class="container">
     <header>
         <div class="badge">
-            <span class="material-symbols-rounded" style="font-size: 16px;">android</span>
-            <span>Firmware & GSI Repository</span>
+            <span class="material-symbols-rounded" style="font-size: 16px;">folder_open</span>
+            <span>Personal File Storage</span>
         </div>
-        <h1>Bl1zzen's rom vault</h1>
-        <p class="subtitle">Мое личное хранилище файлов и тд</p>
+        <h1>Bl1zzen's Vault</h1>
+        <p class="subtitle">Моё личное хранилище файлов, архивов и полезных материалов</p>
     </header>
 
     <div class="search-wrapper">
         <span class="material-symbols-rounded search-icon">search</span>
-        <input type="text" id="searchInput" class="search-bar" placeholder="Поиск по названию, устройству (santoni, mido, m01q...) или формату...">
+        <input type="text" id="searchInput" class="search-bar" placeholder="Поиск по названию файла, папке или расширению...">
         <button id="clearBtn" class="clear-btn" title="Очистить">
             <span class="material-symbols-rounded">close</span>
         </button>
     </div>
 
     <div class="meta-bar">
-        <span id="repoLabel">Сканирование репозитория...</span>
+        <span id="repoLabel">Загрузка хранилища...</span>
         <span id="countLabel"></span>
     </div>
 
     <div id="fileList" class="file-list">
         <div class="status-box">
             <div class="loader"></div>
-            <p>Загружаем список файлов из GitHub...</p>
+            <p>Загружаем список файлов...</p>
         </div>
     </div>
 </div>
@@ -317,9 +317,11 @@
     const MANUAL_REPO = 'bl1zzen-rom-vault';
     const EXTERNAL_JSON_PATH = './external-files.json';
 
-    const ALLOWED_EXTENSIONS = [
-        'img', 'zip', 'tar', 'md5', 'bin', 'lz4', 'xz', 'gz', 'apk', 'sh', 'bat', 'payload'
-    ];
+    // Оставьте массив пустым [], если хотите показывать вообще все файлы (кроме служебных)
+    const ALLOWED_EXTENSIONS = [];
+
+    // Служебные файлы репозитория, которые не стоит выводить в список скачивания
+    const IGNORED_FILES = new Set(['index.html', 'external-files.json', 'readme.md', '.gitignore']);
 
     let allFiles = [];
 
@@ -343,16 +345,27 @@
     function formatBytes(bytes) {
         if (!bytes || bytes === 0) return '0 B';
         const k = 1024;
-        const sizes = ['B', 'KB', 'MB', 'GB'];
-        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+        const i = Math.min(Math.floor(Math.log(bytes) / Math.log(k)), sizes.length - 1);
         return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
     }
 
     function getFileIcon(ext) {
-        if (['img', 'bin', 'lz4', 'payload'].includes(ext)) return 'album';
-        if (['zip', 'tar', 'md5', 'xz', 'gz'].includes(ext)) return 'folder_zip';
-        if (ext === 'apk') return 'android';
-        return 'terminal';
+        if (['zip', 'rar', '7z', 'tar', 'gz', 'bz2', 'xz', 'lz4'].includes(ext)) return 'folder_zip';
+        if (['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'bmp'].includes(ext)) return 'image';
+        if (['mp4', 'mkv', 'webm', 'mov', 'avi'].includes(ext)) return 'movie';
+        if (['mp3', 'wav', 'flac', 'ogg', 'm4a'].includes(ext)) return 'audio_file';
+        if (['pdf', 'doc', 'docx', 'txt', 'md', 'rtf'].includes(ext)) return 'description';
+        if (['js', 'ts', 'py', 'html', 'css', 'json', 'sh', 'bat', 'ps1'].includes(ext)) return 'code';
+        if (['exe', 'msi', 'apk', 'dmg', 'iso', 'img', 'bin'].includes(ext)) return 'install_desktop';
+        return 'draft';
+    }
+
+    function isAllowedExt(ext) {
+        if (!Array.isArray(ALLOWED_EXTENSIONS) || ALLOWED_EXTENSIONS.length === 0) {
+            return true;
+        }
+        return !ext || ALLOWED_EXTENSIONS.includes(ext);
     }
 
     async function fetchExternalFiles() {
@@ -369,13 +382,13 @@
                     return {
                         name: item.name,
                         path: item.path || item.name,
-                        folder: item.folder || 'External',
+                        folder: item.folder || 'Внешние ссылки',
                         ext,
                         size: item.size || 0,
                         downloadUrl: item.downloadUrl
                     };
                 })
-                .filter(file => !file.ext || ALLOWED_EXTENSIONS.includes(file.ext));
+                .filter(file => isAllowedExt(file.ext));
         } catch (_) {
             return [];
         }
@@ -388,7 +401,7 @@
 
         try {
             const repoRes = await fetch(`https://api.github.com/repos/${owner}/${repo}`);
-            if (!repoRes.ok) throw new Error('Репозиторий не найден или превышен лимит GitHub API');
+            if (!repoRes.ok) throw new Error('Репозиторий не найден или превышен лимит запросов GitHub API');
             const repoData = await repoRes.json();
             const defaultBranch = repoData.default_branch || 'main';
 
@@ -398,7 +411,7 @@
                 fetchExternalFiles()
             ]);
 
-            if (!treeRes.ok) throw new Error('Не удалось прочитать список файлов репозитория');
+            if (!treeRes.ok) throw new Error('Не удалось загрузить список файлов из ветки');
             const treeData = await treeRes.json();
 
             const repoFiles = (treeData.tree || [])
@@ -418,7 +431,7 @@
                         downloadUrl
                     };
                 })
-                .filter(file => ALLOWED_EXTENSIONS.includes(file.ext));
+                .filter(file => !IGNORED_FILES.has(file.name.toLowerCase()) && isAllowedExt(file.ext));
 
             const releaseFiles = [];
             if (relRes.ok) {
@@ -427,12 +440,12 @@
                     for (const asset of (release.assets || [])) {
                         const name = asset.name;
                         const ext = name.includes('.') ? name.split('.').pop().toLowerCase() : '';
-                        if (!ALLOWED_EXTENSIONS.includes(ext)) continue;
+                        if (!isAllowedExt(ext)) continue;
 
                         releaseFiles.push({
                             name,
                             path: `${release.tag_name}/${name}`,
-                            folder: `Release: ${release.tag_name}`,
+                            folder: `Релиз: ${release.tag_name}`,
                             ext,
                             size: asset.size,
                             downloadUrl: asset.browser_download_url
@@ -448,7 +461,7 @@
             document.getElementById('fileList').innerHTML = `
                 <div class="status-box">
                     <span class="material-symbols-rounded" style="font-size: 40px; color: var(--md-sys-color-primary); margin-bottom: 8px;">error</span>
-                    <p style="font-weight: 500; color: var(--md-sys-color-on-background);">Ошибка сканирования</p>
+                    <p style="font-weight: 500; color: var(--md-sys-color-on-background);">Ошибка загрузки списка файлов</p>
                     <p style="font-size: 14px; margin-top: 4px;">${err.message}</p>
                 </div>
             `;
@@ -458,13 +471,13 @@
     function renderFiles(files) {
         const listEl = document.getElementById('fileList');
         const countLabel = document.getElementById('countLabel');
-        countLabel.textContent = `Найдено файлов: ${files.length}`;
+        countLabel.textContent = `Файлов: ${files.length}`;
 
         if (files.length === 0) {
             listEl.innerHTML = `
                 <div class="status-box">
                     <span class="material-symbols-rounded" style="font-size: 40px; margin-bottom: 8px;">inventory_2</span>
-                    <p>Ничего не найдено</p>
+                    <p>Файлы не найдены</p>
                 </div>
             `;
             return;
@@ -479,7 +492,7 @@
                     <div class="file-info">
                         <div class="file-name" title="${file.name}">${file.name}</div>
                         <div class="file-details">
-                            <span class="ext-chip">.${file.ext}</span>
+                            ${file.ext ? `<span class="ext-chip">.${file.ext}</span>` : `<span class="ext-chip">file</span>`}
                             <span>${formatBytes(file.size)}</span>
                             ${file.folder ? `<span>• 📁 ${file.folder}</span>` : ''}
                         </div>
